@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Ekstrakurikuler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tambahkan 2 script ini untuk fitur export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 sm:p-8 font-sans">
+
+  <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+    <!-- Header -->
+    <div class="bg-blue-600 p-6 text-white text-center">
+      <h1 class="text-2xl font-bold">Data Ekstrakurikuler Siswa</h1>
+      <p class="text-blue-100 text-sm mt-1">Sistem Input & Rekap Peserta Ekstrakurikuler Siswa</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex border-b bg-gray-50">
+      <button onclick="switchTab('input')" id="tab-input" class="flex-1 py-3 text-center font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-gray-100 transition">Input Data</button>
+      <button onclick="switchTab('laporan')" id="tab-laporan" class="flex-1 py-3 text-center font-semibold text-gray-500 hover:text-blue-600 hover:bg-gray-100 transition">Laporan</button>
+    </div>
+
+    <div class="p-6">
+      
+      <!-- Loading State -->
+      <div id="loading" class="text-center py-10">
+        <div class="animate-spin inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mb-2"></div>
+        <p class="text-gray-600" id="loading-text">Memuat Database...</p>
+      </div>
+
+      <!-- Ringkasan Statistik -->
+      <div id="ringkasan-stats" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <!-- Card Total Siswa -->
+        <div class="bg-white border border-gray-200 p-4 rounded-lg shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wide">Total Siswa</p>
+            <h3 class="text-2xl font-extrabold text-gray-800 mt-1" id="stat-total">0</h3>
+          </div>
+          <div class="p-3 bg-blue-50 rounded-full text-blue-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+          </div>
+        </div>
+        <!-- Card Sudah Pilih -->
+        <div class="bg-white border border-green-200 p-4 rounded-lg shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-green-600 font-bold uppercase tracking-wide">Sudah Pilih Ekstra</p>
+            <h3 class="text-2xl font-extrabold text-green-700 mt-1" id="stat-sudah">0</h3>
+          </div>
+          <div class="p-3 bg-green-50 rounded-full text-green-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+        </div>
+        
+        <!-- Card Belum Pilih -->
+      <div onclick="viewBelumPilih()" class="bg-white border border-red-200 p-4 rounded-lg shadow-sm flex items-center justify-between cursor-pointer hover:bg-red-50 transition">
+  <div>
+    <p class="text-xs text-red-600 font-bold uppercase tracking-wide">Belum Pilih Ekstra</p>
+    <h3 class="text-2xl font-extrabold text-red-700 mt-1" id="stat-belum">0</h3>
+  </div>
+  <div class="p-3 bg-red-50 rounded-full text-red-600">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+  </div>
+</div>
+      </div>
+
+      
+      <div id="sec-input" class="hidden">
+        <form id="formInput" onsubmit="submitData(event)" class="space-y-6">
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Filter Kelas untuk Input -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Kelas</label>
+              <select id="kelasSelectInput" onchange="onKelasChange()" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2.5 border bg-white">
+                <option value="Semua">Semua Kelas</option>
+                <!-- Options populated by JS -->
+              </select>
+            </div>
+
+            <!-- Pilih Siswa -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Siswa</label>
+              <select id="siswaSelect" onchange="onSiswaChange()" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2.5 border bg-white" required>
+                <option value="">-- Pilih Siswa --</option>
+                <!-- Options populated by JS -->
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="block text-sm font-medium text-gray-700">Pilih Ekstrakurikuler</label>
+              <span id="counter" class="text-xs font-bold px-2 py-1 bg-blue-100 text-blue-800 rounded">0/10 Terpilih</span>
+            </div>
+            <div id="ekstraContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-gray-50 p-4 rounded-lg border">
+              <!-- Checkboxes populated by JS -->
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubmit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded hover:bg-blue-700 transition disabled:opacity-50">
+            Simpan
+          </button>
+        </form>
+      </div>
+
+      <!-- SECTION LAPORAN -->
+      <div id="sec-laporan" class="hidden">
+        <div class="flex flex-col sm:flex-row gap-4 mb-6 bg-gray-50 p-4 rounded-lg border">
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-700 mb-1">Filter Kelas</label>
+            <select id="filterKelas" class="w-full border p-2 rounded focus:ring-blue-500 bg-white">
+              <option value="Semua">Semua Kelas</option>
+              <!-- Options populated by JS -->
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-700 mb-1">Filter Ekstrakurikuler</label>
+            <select id="filterEkstra" class="w-full border p-2 rounded focus:ring-blue-500 bg-white">
+              <option value="Semua">Semua Ekstrakurikuler</option>
+              <option value="Belum Pilih">Belum Pilih Ekstrakurikuler</option>
+              <!-- Options populated by JS -->
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button onclick="loadLaporan()" class="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900 transition w-full sm:w-auto">
+              Tampilkan
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center mb-2">
+          <h2 class="text-lg font-bold text-gray-800">Hasil Laporan</h2>
+          <div class="flex gap-2">
+            <!-- Tambahkan Tombol Unduh PDF di sini -->
+            <button onclick="downloadPDF()" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-red-700 transition flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+              Unduh PDF
+            </button>
+            <button onclick="downloadCSV()" class="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-green-700 transition flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+              Unduh CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border rounded">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">No</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kelas</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">NIS</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama Lengkap</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Daftar Ekstrakurikuler</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
+              <!-- Rows populated by JS -->
+            </tbody>
+          </table>
+          <div id="emptyState" class="hidden text-center py-8 text-gray-500 text-sm">
+            Tidak ada data yang ditemukan.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let globalSiswa = [];
+    let globalEkstra = [];
+    let currentLaporanData = [];
+
+    // Minta backend menyiapkan spreadsheet pertama kali web dimuat
+    google.script.run.withSuccessHandler(fetchData).initSetup();
+    function fetchData() {
+      document.getElementById('loading-text').innerText = "Mengambil Data Siswa...";
+      google.script.run.withSuccessHandler(onDataLoaded).getInitialData();
+    }
+
+    function updateStatsUI() {
+      let totalSiswa = globalSiswa.length;
+      let sudahPilih = 0;
+      let ekstraCount = {};
+
+      // Hitung statistik
+      globalSiswa.forEach(s => {
+        if(s.ekstras && s.ekstras.length > 0) {
+          sudahPilih++;
+          s.ekstras.forEach(eks => {
+            ekstraCount[eks] = (ekstraCount[eks] || 0) + 1;
+          });
+        }
+      });
+      let belumPilih = totalSiswa - sudahPilih;
+
+      // Update Angka di Card
+      if(document.getElementById('stat-total')) document.getElementById('stat-total').innerText = totalSiswa;
+      if(document.getElementById('stat-sudah')) document.getElementById('stat-sudah').innerText = sudahPilih;
+      if(document.getElementById('stat-belum')) document.getElementById('stat-belum').innerText = belumPilih;
+
+      // Update Badge di Checkbox (Jumlah per Ekstra)
+      globalEkstra.forEach(e => {
+         let safeId = 'badge-' + e.nama.replace(/[^a-zA-Z0-9]/g, '_');
+         let badgeEl = document.getElementById(safeId);
+         if(badgeEl) {
+             badgeEl.innerText = (ekstraCount[e.nama] || 0) + ' Siswa';
+         }
+      });
+    }
+
+    function onDataLoaded(data) {
+      globalSiswa = data.siswa;
+      globalEkstra = data.ekstra;
+      
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('ringkasan-stats').classList.remove('hidden');
+      document.getElementById('sec-input').classList.remove('hidden');
+
+      // 1. Dapatkan daftar kelas unik dari data siswa
+      const classSet = new Set();
+      globalSiswa.forEach(s => {
+        if(s.kelas) classSet.add(s.kelas);
+      });
+      const uniqueClasses = Array.from(classSet).sort(); // Urutkan kelas
+
+      // 2. Populate Dropdown Kelas (Untuk Input & Laporan)
+      const kelasSelectInput = document.getElementById('kelasSelectInput');
+      const filterKelasLaporan = document.getElementById('filterKelas');
+      
+      uniqueClasses.forEach(c => {
+        // Bagian Input Data (Pilih Kelas)
+        let opt1 = document.createElement('option');
+        opt1.value = c;
+        opt1.textContent = c; 
+        kelasSelectInput.appendChild(opt1);
+
+        // Bagian Laporan (Filter Kelas)
+        let opt2 = document.createElement('option');
+        opt2.value = c;
+        opt2.textContent = c; 
+        filterKelasLaporan.appendChild(opt2);
+      });
+
+      // 3. Panggil filter kelas untuk menampilkan daftar siswa pertama kali
+      onKelasChange();
+
+      // 4. Populate Checkboxes Ekstra & Laporan Dropdown
+      const container = document.getElementById('ekstraContainer');
+      const filterEkstra = document.getElementById('filterEkstra');
+      
+      globalEkstra.forEach(e => {
+        // Cek apakah ekstrakurikuler ini dikunci
+        let isLocked = (e.kunci && e.kunci.toString().trim().toLowerCase() === 'kunci');
+        let lockedBadge = isLocked ? `<span class="text-[10px] uppercase font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded ml-2">Dikunci</span>` : '';
+        let safeBadgeId = 'badge-' + e.nama.replace(/[^a-zA-Z0-9]/g, '_');
+        
+        // Build checkboxes dengan Atribut data-tingkat dan Class ekstra-item-wrapper
+        let label = document.createElement('label');
+        label.className = `ekstra-item-wrapper flex items-start space-x-3 cursor-pointer p-3 rounded border border-transparent transition w-full ${isLocked ? 'bg-gray-100 opacity-80 cursor-not-allowed' : 'hover:bg-gray-100 hover:border-gray-200'}`;
+        label.setAttribute('data-tingkat', e.tingkat); // Menyimpan informasi tingkat (Contoh: "1, 2, 3")
+        label.innerHTML = `
+          <div class="pt-0.5">
+            <input type="checkbox" value="${e.nama}" data-kunci="${isLocked ? 'Kunci' : ''}" class="ekstra-cb w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50" onchange="checkLimit()">
+          </div>
+          <div class="flex flex-col flex-1 w-full">
+            <div class="flex justify-between items-center w-full">
+              <div class="flex items-center">
+                <span class="text-sm font-semibold ${isLocked ? 'text-gray-500' : 'text-gray-800'}">${e.nama}</span>
+                ${lockedBadge}
+              </div>
+              <span id="${safeBadgeId}" class="text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap ml-2">0 Siswa</span>
+            </div>
+            <span class="text-xs text-gray-500 mt-0.5">Guru: ${e.guru}</span>
+            <span class="text-xs font-bold text-blue-600 mt-0.5">Ket Eks : ${e.keterangan}</span>
+          </div>
+        `;
+        container.appendChild(label);
+
+        // Build filter options
+        let opt = document.createElement('option');
+        opt.value = e.nama;
+        opt.textContent = e.nama;
+        filterEkstra.appendChild(opt);
+      });
+
+      // Panggil penghitungan statistik setelah UI berhasil dirender
+      updateStatsUI();
+    }
+
+    // Fungsi Baru: Konversi teks nama kelas ke angka tingkat murni
+    function getTingkatDariKelas(kelasName) {
+      if (!kelasName) return "";
+      if (kelasName.includes("I Love")) return "1";
+      if (kelasName.includes("II Joy")) return "2";
+      if (kelasName.includes("III Peace")) return "3";
+      if (kelasName.includes("IV Patience")) return "4";
+      if (kelasName.includes("V Kindness")) return "5";
+      if (kelasName.includes("VI Goodness")) return "6";
+      return "";
+    }
+
+    // Dipanggil ketika dropdown KELAS berubah di menu form input
+    function onKelasChange() {
+      let selectedKelas = document.getElementById('kelasSelectInput').value;
+      const selectSiswa = document.getElementById('siswaSelect');
+      
+      // Kosongkan daftar siswa yang ada sebelumnya
+      selectSiswa.innerHTML = '<option value="">-- Pilih Siswa --</option>';
+      // Filter dan populate ulang data siswa berdasarkan kelas yang dipilih
+      globalSiswa.forEach((s, idx) => {
+        if (selectedKelas === "Semua" || s.kelas === selectedKelas) {
+          let opt = document.createElement('option');
+          opt.value = idx; // Gunakan index array asli
+          opt.textContent = `${s.nama} (${s.nis})`; 
+          selectSiswa.appendChild(opt);
+        }
+      });
+      // LANGSUNG JALANKAN FILTER EKSTRA SAAT KELAS BERUBAH
+      onSiswaChange();
+    }
+
+    // Dipanggil ketika dropdown SISWA berubah
+    function onSiswaChange() {
+      let idx = document.getElementById('siswaSelect').value;
+      let wrappers = document.querySelectorAll('.ekstra-item-wrapper');
+      
+      if(idx === "") {
+        // Jika tidak ada siswa yang dipilih, sembunyikan semua pilihan eks pilihan
+        wrappers.forEach(w => {
+          w.classList.add('hidden');
+          let cb = w.querySelector('.ekstra-cb');
+          if(cb) cb.checked = false;
+        });
+        document.getElementById('counter').innerText = `0/10 Terpilih`;
+        return;
+      }
+      
+      let siswa = globalSiswa[idx];
+      let tingkatSiswa = getTingkatDariKelas(siswa.kelas); // Dapatkan angka murni (misal: "1")
+      
+      wrappers.forEach(w => {
+        let tingkatEkstraStr = w.getAttribute('data-tingkat') || "";
+        // Pecah string tingkat menjadi array (misal: "1, 2, 3" jadi ["1", "2", "3"])
+        let allowedTingkat = tingkatEkstraStr.split(',').map(t => t.trim());
+        let cb = w.querySelector('.ekstra-cb');
+        
+        // Logika Filter: Tampilkan hanya jika tingkat siswa ada di dalam daftar tingkat ekstrakurikuler
+        if (allowedTingkat.includes(tingkatSiswa)) {
+          w.classList.remove('hidden');
+          // Ceklis otomatis ekstra yang sudah dia ikuti sebelumnya
+          cb.checked = siswa.ekstras.includes(cb.value);
+          cb.disabled = (cb.dataset.kunci === 'Kunci');
+        } else {
+          w.classList.add('hidden');
+          cb.checked = false; // Reset status jika tersembunyi
+          cb.disabled = true;
+        }
+      });
+      
+      checkLimit();
+    }
+
+    
+    function checkLimit() {
+      let wrappers = document.querySelectorAll('.ekstra-item-wrapper:not(.hidden)');
+      let checkedBoxes = document.querySelectorAll('.ekstra-cb:checked');
+      let count = checkedBoxes.length;
+      
+      // Hanya menampilkan total item yang sedang dicentang saat ini
+      document.getElementById('counter').innerText = `${count} Terpilih`;
+      
+      wrappers.forEach(w => {
+        let cb = w.querySelector('.ekstra-cb');
+        if (cb) {
+          if (cb.dataset.kunci === 'Kunci') {
+            cb.disabled = true;
+          } else {
+            cb.disabled = false; // Tetap terbuka lebar tanpa batasan jumlah angka
+          }
+        }
+      });
+    }
+
+    // Submit Data
+    function submitData(e) {
+      e.preventDefault();
+      let idx = document.getElementById('siswaSelect').value;
+      if(idx === "") {
+        alert("Pilih siswa terlebih dahulu!");
+        return;
+      }
+      
+      let btn = document.getElementById('btnSubmit');
+      btn.innerText = "Menyimpan...";
+      btn.disabled = true;
+
+      let siswa = globalSiswa[idx];
+      let checkedBoxes = document.querySelectorAll('.ekstra-cb:checked');
+      let selectedEkstra = Array.from(checkedBoxes).map(cb => cb.value);
+
+      google.script.run.withSuccessHandler((msg) => {
+        alert(msg);
+        btn.innerText = "Simpan Data Ekstrakurikuler";
+        btn.disabled = false;
+        
+        // Update local state agar tidak perlu reload web
+        globalSiswa[idx].ekstras = selectedEkstra;
+        
+        // Perbarui angka statistik setelah berhasil simpan
+        updateStatsUI();
+        
+      }).simpanEkstra(siswa.row, selectedEkstra);
+    }
+
+    // Tab Navigation Switcher
+    function switchTab(tab) {
+      document.getElementById('sec-input').classList.add('hidden');
+      document.getElementById('sec-laporan').classList.add('hidden');
+      
+      document.getElementById('tab-input').className = "flex-1 py-3 text-center font-semibold text-gray-500 hover:text-blue-600 hover:bg-gray-100 transition border-b-0";
+      document.getElementById('tab-laporan').className = "flex-1 py-3 text-center font-semibold text-gray-500 hover:text-blue-600 hover:bg-gray-100 transition border-b-0";
+      if(tab === 'input') {
+        document.getElementById('sec-input').classList.remove('hidden');
+        document.getElementById('tab-input').className = "flex-1 py-3 text-center font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-gray-100 transition";
+      } else {
+        document.getElementById('sec-laporan').classList.remove('hidden');
+        document.getElementById('tab-laporan').className = "flex-1 py-3 text-center font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-gray-100 transition";
+        if(currentLaporanData.length === 0) loadLaporan();
+      }
+    }
+
+    // Laporan Data
+    function loadLaporan() {
+      let kls = document.getElementById('filterKelas').value;
+      let eks = document.getElementById('filterEkstra').value;
+      
+      document.getElementById('tableBody').innerHTML = `<tr><td colspan="5" class="text-center p-4">Memuat data...</td></tr>`;
+      document.getElementById('emptyState').classList.add('hidden');
+
+      google.script.run.withSuccessHandler(renderTable).getLaporan(kls, eks);
+    }
+
+    function renderTable(data) {
+      currentLaporanData = data;
+      let tbody = document.getElementById('tableBody');
+      tbody.innerHTML = "";
+
+      if(data.length === 0) {
+        document.getElementById('emptyState').classList.remove('hidden');
+        return;
+      }
+
+      data.forEach((row, index) => {
+        let tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2 text-sm text-gray-700">${index + 1}</td>
+          <td class="px-4 py-2 text-sm text-gray-700">${row.kelas}</td>
+          <td class="px-4 py-2 text-sm text-gray-700">${row.nis}</td>
+          <td class="px-4 py-2 text-sm font-medium text-gray-900">${row.nama}</td>
+          <td class="px-4 py-2 text-sm text-gray-600">${row.ekstras || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Download CSV
+    function downloadCSV() {
+      if(currentLaporanData.length === 0) {
+        alert("Tidak ada data untuk diunduh!");
+        return;
+      }
+
+      let csvContent = "data:text/csv;charset=utf-8,";
+      csvContent += "No,Kelas,NIS,NISN,Nama Lengkap,Ekstrakurikuler\n";
+      currentLaporanData.forEach((row, i) => {
+        let ex = row.ekstras.replace(/"/g, '""');
+        let csvRow = [i+1, row.kelas, row.nis, row.nisn, row.nama, `"${ex}"`];
+        csvContent += csvRow.join(",") + "\n";
+      });
+
+      var encodedUri = encodeURI(csvContent);
+      var link = document.createElement("a");
+      let filenameDate = new Date().toISOString().slice(0,10);
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Laporan_Ekstra_${filenameDate}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Dipanggil saat Card Merah diklik
+    function viewBelumPilih() {
+      switchTab('laporan'); 
+      document.getElementById('filterKelas').value = 'Semua'; 
+      document.getElementById('filterEkstra').value = 'Belum Pilih';
+      loadLaporan(); 
+    }
+
+    // Download PDF
+    function downloadPDF() {
+      if(currentLaporanData.length === 0) {
+        alert("Tidak ada data untuk diunduh!");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      let eks = document.getElementById('filterEkstra').value;
+      let namaEkstra = '';
+      let namaGuru = '-';
+
+      if (eks === 'Semua') {
+        namaEkstra = 'Semua Ekstrakurikuler';
+        namaGuru = 'Semua Guru Pembina';
+      } else if (eks === 'Belum Pilih') {
+        namaEkstra = 'Belum Pilih Ekstrakurikuler';
+        namaGuru = '-';
+      } else {
+        namaEkstra = eks;
+        let ekstraObj = globalEkstra.find(e => e.nama === eks);
+        if (ekstraObj) {
+          namaGuru = ekstraObj.guru;
+        }
+      }
+
+      let pageWidth = doc.internal.pageSize.getWidth();
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text("REKAP DAFTAR NAMA PESERTA EKSTRAKURIKULER", pageWidth / 2, 20, { align: "center" });
+
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Jenis Ekstrakurikuler: ${namaEkstra}`, 14, 28);
+      doc.text(`Guru Pembina: ${namaGuru}`, 14, 34);
+
+      let tableColumn = ["No", "Kelas", "NIS", "Nama Lengkap", "Ekstrakurikuler"];
+      let tableRows = [];
+
+      currentLaporanData.forEach((row, i) => {
+        tableRows.push([
+          i + 1,
+          row.kelas,
+          row.nis,
+          row.nama,
+          row.ekstras || '-'
+        ]);
+      });
+      doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 40,
+        theme: 'grid',
+        styles: { fontSize: 10 },
+        headStyles: { fillColor: [37, 99, 235] }
+      });
+      let filenameDate = new Date().toISOString().slice(0,10);
+      let ekstraNameFormat = namaEkstra.replace(/[^a-zA-Z0-9]/g, '_');
+      doc.save(`Laporan_${ekstraNameFormat}_${filenameDate}.pdf`);
+    }
+  </script>
+</body>
+</html>
